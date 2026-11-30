@@ -44,46 +44,79 @@
       return (portrait ? v.doc : v.ngang) || v.ngang || v.doc || "";
     };
     var curPortrait = window.innerHeight > window.innerWidth;
-    // Viết thẳng thuộc tính vào HTML: iOS và trình duyệt trong app (Zalo, Facebook)
-    // đọc autoplay/muted/playsinline lúc phân tích thẻ đáng tin hơn là gán bằng JS.
-    var heroPoster = pick(D.hero.poster, curPortrait);
-    heroMedia.innerHTML =
-      '<video autoplay muted loop playsinline webkit-playsinline x5-playsinline' +
-      ' disablepictureinpicture disableremoteplayback preload="auto"' +
-      (heroPoster ? ' poster="' + esc(heroPoster) + '"' : "") +
-      ' src="' + esc(pick(D.hero.video, curPortrait)) + '"></video>';
-    var heroVid = heroMedia.querySelector("video");
-    heroVid.muted = true; heroVid.defaultMuted = true;
     heroMedia.parentNode.classList.add("has-video");
+    var heroVid = null, heroImg = null;
 
-    var tryPlay = function () {
-      if (reduceMotion || !heroVid.paused) return;
-      heroVid.muted = true;
-      var pr = heroVid.play(); if (pr && pr.catch) pr.catch(function () {});
+    // Ảnh động thay video: trình duyệt trong app trên iPhone (Zalo, Facebook, Messenger,
+    // Instagram, TikTok) không cho video phát trong trang — chặn tự phát, hiện nút ▶ và
+    // bấm vào thì mở toàn màn hình. Ảnh động luôn chạy ngay trong nền.
+    var useImage = function () {
+      if (heroImg) return;
+      var src = pick(D.hero.anim, curPortrait);
+      if (!src) return;
+      if (heroVid) { try { heroVid.pause(); heroVid.removeAttribute("src"); heroVid.load(); } catch (e) {} }
+      var poster = pick(D.hero.poster, curPortrait);
+      heroMedia.innerHTML = '<img alt="" decoding="async"' +
+        (poster ? ' style="background:url(\'' + esc(poster) + '\') center/cover"' : "") +
+        ' src="' + esc(src) + '">';
+      heroImg = heroMedia.querySelector("img");
+      heroVid = null;
     };
-    // Khi trình duyệt chặn tự chạy (Zalo, iPhone tiết kiệm pin), chạy ngay ở lần chạm/cuộn đầu tiên.
-    var kick = function () {
+
+    var ua = navigator.userAgent || "";
+    var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var inApp = /Zalo|FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|musical_ly|Bytedance|TikTok|MicroMessenger/i.test(ua);
+
+    if (reduceMotion) {
+      var still = pick(D.hero.poster, curPortrait);
+      if (still) heroMedia.innerHTML = '<img alt="" src="' + esc(still) + '">';
+    } else if ((isIOS && inApp) && D.hero.anim) {
+      useImage();
+    } else {
+      // Viết thẳng thuộc tính vào HTML: iOS đọc autoplay/muted/playsinline lúc phân tích thẻ
+      // đáng tin hơn là gán bằng JS.
+      var heroPoster = pick(D.hero.poster, curPortrait);
+      heroMedia.innerHTML =
+        '<video autoplay muted loop playsinline webkit-playsinline x5-playsinline' +
+        ' disablepictureinpicture disableremoteplayback preload="auto"' +
+        (heroPoster ? ' poster="' + esc(heroPoster) + '"' : "") +
+        ' src="' + esc(pick(D.hero.video, curPortrait)) + '"></video>';
+      heroVid = heroMedia.querySelector("video");
+      heroVid.muted = true; heroVid.defaultMuted = true;
+
+      // Không gọi play() trong lúc người xem chạm/bấm: ở trình duyệt chặn phát trong trang,
+      // chính cú chạm đó làm video bật toàn màn hình. Nếu tự phát bị chặn thì đổi sang ảnh động.
+      var tryPlay = function () {
+        if (!heroVid || !heroVid.paused) return;
+        heroVid.muted = true;
+        var pr = heroVid.play();
+        if (pr && pr.catch) pr.catch(function (err) {
+          if (err && err.name === "NotAllowedError") useImage();
+        });
+      };
+      ["loadedmetadata", "canplay"].forEach(function (ev) { heroVid.addEventListener(ev, tryPlay); });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) tryPlay(); });
+      window.addEventListener("pageshow", tryPlay);
       tryPlay();
-      if (!heroVid.paused) ["touchstart", "touchend", "click", "scroll", "keydown"].forEach(function (ev) {
-        window.removeEventListener(ev, kick, true);
-      });
-    };
-    ["touchstart", "touchend", "click", "scroll", "keydown"].forEach(function (ev) {
-      window.addEventListener(ev, kick, { capture: true, passive: true });
-    });
-    ["loadedmetadata", "canplay"].forEach(function (ev) { heroVid.addEventListener(ev, tryPlay); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) tryPlay(); });
-    window.addEventListener("pageshow", tryPlay);
-    tryPlay();
+      // Phòng khi trình duyệt không báo lỗi mà video cứ đứng yên.
+      setTimeout(function () {
+        if (heroVid && heroVid.paused && heroVid.readyState >= 2) useImage();
+      }, 2500);
+    }
 
     window.addEventListener("resize", function () {
       var portrait = window.innerHeight > window.innerWidth;
       if (portrait === curPortrait) return;
       curPortrait = portrait;
       var poster = pick(D.hero.poster, portrait);
-      if (poster) heroVid.poster = poster;
-      heroVid.src = pick(D.hero.video, portrait);
-      tryPlay();
+      if (heroImg) {
+        heroImg.src = pick(D.hero.anim, portrait);
+        if (poster) heroImg.style.background = "url('" + poster + "') center/cover";
+      } else if (heroVid) {
+        if (poster) heroVid.poster = poster;
+        heroVid.src = pick(D.hero.video, portrait);
+        tryPlay();
+      }
     });
   } else {
     heroMedia.classList.add("placeholder");

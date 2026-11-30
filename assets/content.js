@@ -22,7 +22,9 @@ window.PORTFOLIO = {
     cta: "Xem dự án",
     // Màn hình ngang (máy tính) dùng bản ngang, màn hình dọc (điện thoại) dùng bản dọc.
     video: { ngang: "media/hero-ngang.mp4", doc: "media/hero-doc.mp4" },
-    poster: { ngang: "media/hero-ngang.jpg", doc: "media/hero-doc.jpg" }
+    poster: { ngang: "media/hero-ngang.jpg", doc: "media/hero-doc.jpg" },
+    // Ảnh động dự phòng cho trình duyệt trong app (Zalo, Facebook…) không cho video phát trong trang.
+    anim: { ngang: "media/hero-ngang.webp", doc: "media/hero-doc.webp" }
   },
 
   manifesto: "Máy quay ghi lại hình ảnh. Tôi giữ lại **cảm xúc.**",
