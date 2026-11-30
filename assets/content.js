@@ -24,7 +24,7 @@ window.PORTFOLIO = {
     video: { ngang: "media/hero-ngang.mp4", doc: "media/hero-doc.mp4" },
     poster: { ngang: "media/hero-ngang.jpg", doc: "media/hero-doc.jpg" },
     // Ảnh động dự phòng cho trình duyệt trong app (Zalo, Facebook…) không cho video phát trong trang.
-    anim: { ngang: "media/hero-ngang.webp", doc: "media/hero-doc.webp" }
+    anim: { ngang: "media/hero-ngang.webp?v=3", doc: "media/hero-doc.webp?v=3" }
   },
 
   manifesto: "Máy quay ghi lại hình ảnh. Tôi giữ lại **cảm xúc.**",
